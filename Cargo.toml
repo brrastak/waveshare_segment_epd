@@ -1,0 +1,10 @@
+[package]
+name = "waveshare_segment_epd"
+version = "0.1.0"
+authors = ["Yuri Volkov <volkov.yuri.alex@gmail.com>"]
+edition = "2024"
+repository = "https://github.com/brrastak/waveshare_segment_epd.git"
+description = "Driver for the Waveshare 1.9inch segment e-Paper display"
+license = "MIT"
+
+[dependencies]
