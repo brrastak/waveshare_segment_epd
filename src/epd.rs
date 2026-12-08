@@ -1,6 +1,10 @@
+use embedded_hal;
+use embedded_hal_async::delay::DelayNs;
 
-pub struct Epd {
 
+pub struct Epd<BUSY, RST> {
+    busy: BUSY,
+    rst: RST,
 }
 
 pub enum Error {
@@ -30,12 +34,12 @@ pub enum BatterySymbol {
     Full,
 }
 
-impl Epd {
-    pub fn new() -> Self {
-        Epd {}
+impl<BUSY, RST> Epd<BUSY, RST> {
+    pub async fn new(busy: BUSY, rst: RST) -> Self {
+        Epd { busy, rst }
     }
 
-    pub fn init(&mut self) {
+    pub async fn init(&mut self) {
         // Initialize the display
     }
 
@@ -67,7 +71,11 @@ impl Epd {
         // Set battery symbol on the display
     }
 
-    pub fn update(&mut self) {
+    pub async fn update(&mut self) {
         // Update the display with the drawn content
+    }
+
+    pub fn release(self) -> (BUSY, RST) {
+        (self.busy, self.rst)
     }
 }
