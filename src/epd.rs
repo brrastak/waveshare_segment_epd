@@ -35,10 +35,22 @@ pub enum BatterySymbol {
 }
 
 impl<BUSY, RST> Epd<BUSY, RST> {
+    #[cfg(not(feature = "async"))]
+    pub fn new(busy: BUSY, rst: RST) -> Self {
+        Epd { busy, rst }
+    }
+
+    #[cfg(feature = "async")]
     pub async fn new(busy: BUSY, rst: RST) -> Self {
         Epd { busy, rst }
     }
 
+    #[cfg(not(feature = "async"))]
+    pub fn init(&mut self) {
+        // Initialize the display
+    }
+
+    #[cfg(feature = "async")]
     pub async fn init(&mut self) {
         // Initialize the display
     }
@@ -71,6 +83,12 @@ impl<BUSY, RST> Epd<BUSY, RST> {
         // Set battery symbol on the display
     }
 
+    #[cfg(not(feature = "async"))]
+    pub fn update(&mut self) {
+        // Update the display with the drawn content
+    }
+
+    #[cfg(feature = "async")]
     pub async fn update(&mut self) {
         // Update the display with the drawn content
     }
