@@ -2,13 +2,16 @@ use embedded_hal;
 use embedded_hal_async::delay::DelayNs;
 
 
-pub struct Epd<BUSY, RST> {
-    busy: BUSY,
-    rst: RST,
+pub struct Epd<BUSY, RST, I2C> {
+    pub busy: BUSY,
+    pub rst: RST,
+    pub i2c: core::marker::PhantomData<I2C>,
 }
 
-pub enum Error {
+pub enum Error<E> {
     NumberOutOfRange,
+    IoError(E),
+    I2cError(E),
 }
 
 pub enum TempSymbol {
@@ -34,10 +37,15 @@ pub enum BatterySymbol {
     Full,
 }
 
-impl<BUSY, RST> Epd<BUSY, RST> {
+pub enum DisplayLine {
+    TempLine,
+    HumidityLine,
+}
+
+impl<BUSY, RST, I2C> Epd<BUSY, RST, I2C> {
     #[cfg(not(feature = "async"))]
-    pub fn new(busy: BUSY, rst: RST) -> Self {
-        Epd { busy, rst }
+    pub fn new(busy: BUSY, rst: RST, i2c: I2C) -> Self {
+        Epd { busy, rst, i2c: core::marker::PhantomData }
     }
 
     #[cfg(feature = "async")]
