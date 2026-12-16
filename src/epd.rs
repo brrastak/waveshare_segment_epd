@@ -68,32 +68,6 @@ where
         Ok(epd)
     }
 
-    #[cfg(not(feature = "async"))]
-    pub fn init(&mut self, delay: &mut impl embedded_hal::delay::DelayNs, i2c: &mut I2C) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
-        self.reset(delay)?;
-
-        self.send_command(i2c, Command::PowerOn)?;
-        delay.delay_ms(10);
-        
-        self.send_command(i2c, Command::SetBoostRatio)?;
-        self.send_command(i2c, Command::TempCompensationOff)?;
-        delay.delay_ms(10);
-
-        self.send_command(i2c, Command::SetDefaultRegulationRatio)?;
-        self.send_command_with_data(i2c, Command::SetCT, &[DEFAULT_CT_VALUE])?;
-        self.wait_until_not_busy()?;
-
-        self.send_command_with_data(i2c, Command::SetDefaultFrameTime, &[DEFAULT_FRAME_TIME])?;
-
-        Ok(())
-    }
-
-    #[cfg(feature = "async")]
-    pub async fn init(&mut self, delay: &mut impl embedded_hal::delay::DelayNs) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
-        // Initialize the display
-        Ok(())
-    }
-
     pub fn sleep(&mut self, i2c: &mut I2C) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
         self.send_command(i2c, Command::PowerOff)?;
         self.send_command(i2c, Command::EnterSleepMode)?;
