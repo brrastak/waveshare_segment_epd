@@ -55,14 +55,14 @@ where
 {
 
     #[cfg(not(feature = "async"))]
-    pub fn new(busy: BUSY, rst: RST, i2c: &mut I2C, delay: &mut impl embedded_hal::delay::DelayNs) -> Result<Self, Error<RST::Error, I2C::Error>> {
+    pub fn new(busy: BUSY, rst: RST, i2c: &mut I2C, delay: &mut impl embedded_hal::delay::DelayNs) -> Result<Self, Error<BUSY::Error, RST::Error, I2C::Error>> {
         let mut epd = Epd { busy, rst, i2c: core::marker::PhantomData };
         epd.init(delay, i2c)?;
         Ok(epd)
     }
 
     #[cfg(feature = "async")]
-    pub async fn new(busy: BUSY, rst: RST, i2c: I2C, delay: &mut impl embedded_hal::delay::DelayNs) -> Result<Self, Error<RST::Error, I2C::Error>> {
+    pub async fn new(busy: BUSY, rst: RST, i2c: I2C, delay: &mut impl embedded_hal::delay::DelayNs) -> Result<Self, Error<BUSY::Error, RST::Error, I2C::Error>> {
         let mut epd = Epd { busy, rst, i2c: core::marker::PhantomData };
         epd.init(delay).await?;
         Ok(epd)
@@ -89,7 +89,7 @@ where
     }
 
     #[cfg(feature = "async")]
-    pub async fn init(&mut self, delay: &mut impl embedded_hal::delay::DelayNs) -> Result<(), Error<RST::Error, I2C::Error>> {
+    pub async fn init(&mut self, delay: &mut impl embedded_hal::delay::DelayNs) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
         // Initialize the display
         Ok(())
     }
