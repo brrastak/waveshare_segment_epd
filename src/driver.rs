@@ -3,21 +3,22 @@ use core::task::Poll;
 use embedded_hal;
 use embedded_hal::digital::{InputPin, OutputPin};
 use embedded_hal_async;
-use embedded_hal::i2c::{I2c, Error};
+use embedded_hal::i2c::I2c;
 
 use crate::epd::Epd;
-// use crate::epd::Error;
+use crate::epd::Error;
 use crate::command::Command;
 
 
-impl<BUSY, RST, I2C: I2c> Epd<BUSY, RST, I2C>
+impl<BUSY, RST, I2C> Epd<BUSY, RST, I2C>
 where
     BUSY: InputPin,
     RST: OutputPin,
+    I2C: I2c,
 {
 
     #[cfg(not(feature = "async"))]
-    pub fn reset(&mut self, delay: &mut impl embedded_hal::delay::DelayNs) -> Result<(), RST::Error> {
+    pub fn reset(&mut self, delay: &mut impl embedded_hal::delay::DelayNs) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
         self.disable_reset()?;
         delay.delay_ms(200);
 
@@ -31,7 +32,7 @@ where
     }
 
     #[cfg(feature = "async")]
-    pub async fn reset(&mut self, delay: &mut impl embedded_hal_async::delay::DelayNs) -> Result<(), RST::Error> {
+    pub async fn reset(&mut self, delay: &mut impl embedded_hal_async::delay::DelayNs) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
         self.disable_reset()?;
         delay.delay_ms(200).await;
 
@@ -44,26 +45,31 @@ where
         Ok(())
     }
 
-    pub fn send_command(&mut self, i2c: &mut I2C, command: Command) -> Result<(), I2C::Error> {
-        i2c.write(COMMAND_I2C_ADDRESS, &[command as u8])?;
+    pub fn send_command(&mut self, i2c: &mut I2C, command: Command) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
+        i2c.write(COMMAND_I2C_ADDRESS, &[command as u8]).map_err(Error::I2cError)?;
         Ok(())
     }
 
-    pub fn send_command_with_data(&mut self, i2c: &mut I2C, command: Command, data: &[u8]) -> Result<(), I2C::Error> {
-        i2c.write(COMMAND_I2C_ADDRESS, &[command as u8])?;
-        i2c.write(DATA_I2C_ADDRESS, data)?;
+    pub fn send_command_with_data(&mut self, i2c: &mut I2C, command: Command, data: &[u8]) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
+        i2c.write(COMMAND_I2C_ADDRESS, &[command as u8]).map_err(Error::I2cError)?;
+        i2c.write(COMMAND_I2C_ADDRESS, data).map_err(Error::I2cError)?;
+        Ok(())
+    }
+
+    pub fn send_data(&mut self, i2c: &mut I2C, data: &[u8]) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
+        i2c.write(DATA_I2C_ADDRESS, data).map_err(Error::I2cError)?;
         Ok(())
     }
     
     #[cfg(not(feature = "async"))]
-    pub fn wait_until_not_busy(&mut self) -> Result<(), BUSY::Error> {
+    pub fn wait_until_not_busy(&mut self) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
         while self.is_busy()? {
         }
         Ok(())
     }
 
     #[cfg(feature = "async")]
-    pub async fn wait_until_not_busy(&mut self) -> Result<(), BUSY::Error> {
+    pub async fn wait_until_not_busy(&mut self) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
         poll_fn(|_| match self.is_busy() {
             Ok(true) => Poll::Pending,
             Ok(false) => Poll::Ready(Ok(())),
@@ -73,16 +79,16 @@ where
     }
 
     /// Busy pin high means the display is busy
-    fn is_busy(&mut self) -> Result<bool, BUSY::Error> {
-        self.busy.is_high()
+    fn is_busy(&mut self) -> Result<bool, Error<BUSY::Error, RST::Error, I2C::Error>> {
+        self.busy.is_high().map_err(Error::InputPinError)
     }
 
-    fn enable_reset(&mut self) -> Result<(), RST::Error> {
-        self.rst.set_low()
+    fn enable_reset(&mut self) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
+        self.rst.set_low().map_err(Error::OutputPinError)
     }
 
-    fn disable_reset(&mut self) -> Result<(), RST::Error> {
-        self.rst.set_high()
+    fn disable_reset(&mut self) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
+        self.rst.set_high().map_err(Error::OutputPinError)
     }
 }
 
