@@ -1,6 +1,9 @@
 use embedded_hal;
-use embedded_hal_async::delay::DelayNs;
+use embedded_hal::digital::{InputPin, OutputPin};
+use embedded_hal_async;
+use embedded_hal::i2c::I2c;
 
+use crate::command::*;
 
 pub struct Epd<BUSY, RST, I2C> {
     pub busy: BUSY,
@@ -8,10 +11,12 @@ pub struct Epd<BUSY, RST, I2C> {
     pub i2c: core::marker::PhantomData<I2C>,
 }
 
-pub enum Error<E> {
+#[derive(Debug)]
+pub enum Error<E1, E2, E3> {
     NumberOutOfRange,
-    IoError(E),
-    I2cError(E),
+    InputPinError(E1),
+    OutputPinError(E2),
+    I2cError(E3),
 }
 
 pub enum TempSymbol {
@@ -42,25 +47,51 @@ pub enum DisplayLine {
     HumidityLine,
 }
 
-impl<BUSY, RST, I2C> Epd<BUSY, RST, I2C> {
+impl<BUSY, RST, I2C> Epd<BUSY, RST, I2C>
+where
+    BUSY: InputPin,
+    RST: OutputPin,
+    I2C: I2c,
+{
+
     #[cfg(not(feature = "async"))]
-    pub fn new(busy: BUSY, rst: RST, i2c: I2C) -> Self {
-        Epd { busy, rst, i2c: core::marker::PhantomData }
+    pub fn new(busy: BUSY, rst: RST, i2c: &mut I2C, delay: &mut impl embedded_hal::delay::DelayNs) -> Result<Self, Error<RST::Error, I2C::Error>> {
+        let mut epd = Epd { busy, rst, i2c: core::marker::PhantomData };
+        epd.init(delay, i2c)?;
+        Ok(epd)
     }
 
     #[cfg(feature = "async")]
-    pub async fn new(busy: BUSY, rst: RST) -> Self {
-        Epd { busy, rst }
+    pub async fn new(busy: BUSY, rst: RST, i2c: I2C, delay: &mut impl embedded_hal::delay::DelayNs) -> Result<Self, Error<RST::Error, I2C::Error>> {
+        let mut epd = Epd { busy, rst, i2c: core::marker::PhantomData };
+        epd.init(delay).await?;
+        Ok(epd)
     }
 
     #[cfg(not(feature = "async"))]
-    pub fn init(&mut self) {
-        // Initialize the display
+    pub fn init(&mut self, delay: &mut impl embedded_hal::delay::DelayNs, i2c: &mut I2C) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
+        self.reset(delay)?;
+
+        self.send_command(i2c, Command::PowerOn)?;
+        delay.delay_ms(10);
+        
+        self.send_command(i2c, Command::SetBoostRatio)?;
+        self.send_command(i2c, Command::TempCompensationOff)?;
+        delay.delay_ms(10);
+
+        self.send_command(i2c, Command::SetDefaultRegulationRatio)?;
+        self.send_command_with_data(i2c, Command::SetCT, &[DEFAULT_CT_VALUE])?;
+        self.wait_until_not_busy()?;
+
+        self.send_command_with_data(i2c, Command::SetDefaultFrameTime, &[DEFAULT_FRAME_TIME])?;
+
+        Ok(())
     }
 
     #[cfg(feature = "async")]
-    pub async fn init(&mut self) {
+    pub async fn init(&mut self, delay: &mut impl embedded_hal::delay::DelayNs) -> Result<(), Error<RST::Error, I2C::Error>> {
         // Initialize the display
+        Ok(())
     }
 
     pub fn sleep(&mut self) {
