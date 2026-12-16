@@ -5,8 +5,8 @@ use embedded_hal::digital::{InputPin, OutputPin};
 use embedded_hal_async;
 use embedded_hal::i2c::I2c;
 
-use crate::epd::Epd;
-use crate::epd::Error;
+use crate::interface::Epd;
+use crate::interface::Error;
 use crate::command::*;
 
 

@@ -1,5 +1,5 @@
 // Turn numbers into corresponding set of activated segments
-use crate::epd::Error;
+use crate::interface::Error;
 
 pub fn encode_temperature(temp: i32) -> Result<[u8; 3], Error> {
     if temp < -99 || temp > 999 {
