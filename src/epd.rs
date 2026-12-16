@@ -94,12 +94,18 @@ where
         Ok(())
     }
 
-    pub fn sleep(&mut self) {
-        // Put the display to sleep
+    pub fn sleep(&mut self, i2c: &mut I2C) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
+        self.send_command(i2c, Command::PowerOff)?;
+        self.send_command(i2c, Command::EnterSleepMode)?;
+
+        Ok(())
     }
 
-    pub fn wakeup(&mut self) {
-        // Wake the display from sleep
+    pub fn wakeup(&mut self, i2c: &mut I2C) -> Result<(), Error<BUSY::Error, RST::Error, I2C::Error>> {
+        self.send_command(i2c, Command::ExitSleepMode)?;
+        self.send_command(i2c, Command::PowerOn)?;
+
+        Ok(())
     }
 
     pub fn clear(&mut self) {
